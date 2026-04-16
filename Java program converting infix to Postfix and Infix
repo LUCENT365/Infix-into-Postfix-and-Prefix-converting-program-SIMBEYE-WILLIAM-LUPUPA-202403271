@@ -1,0 +1,141 @@
+import java.util.Stack;
+
+/**
+ * InfixConverter
+ * Converts infix expressions to both Postfix (RPN) and Prefix (Polish Notation).
+ *
+ * Supported operators: +  -  *  /  ^
+ * Supports parentheses for grouping.
+ * Operands: single alphanumeric characters (A-Z, a-z, 0-9)
+ */
+public class InfixConverter {
+
+    // ---------------------------------------------------------------
+    // Helper: operator precedence
+    // ---------------------------------------------------------------
+    private static int precedence(char op) {
+        switch (op) {
+            case '+': case '-': return 1;
+            case '*': case '/': return 2;
+            case '^':           return 3;
+            default:            return 0;
+        }
+    }
+
+    private static boolean isOperator(char c) {
+        return c == '+' || c == '-' || c == '*' || c == '/' || c == '^';
+    }
+
+    private static boolean isOperand(char c) {
+        return Character.isLetterOrDigit(c);
+    }
+
+    // ---------------------------------------------------------------
+    // 1. Infix  →  Postfix   (Shunting-Yard Algorithm)
+    // ---------------------------------------------------------------
+    public static String toPostfix(String infix) {
+        StringBuilder output = new StringBuilder();
+        Stack<Character> stack = new Stack<>();
+
+        for (int i = 0; i < infix.length(); i++) {
+            char token = infix.charAt(i);
+
+            if (token == ' ') continue;                     // skip spaces
+
+            if (isOperand(token)) {
+                output.append(token);                       // operand → output
+
+            } else if (token == '(') {
+                stack.push(token);                          // left paren → stack
+
+            } else if (token == ')') {
+                // pop until matching '('
+                while (!stack.isEmpty() && stack.peek() != '(') {
+                    output.append(stack.pop());
+                }
+                if (!stack.isEmpty()) stack.pop();          // discard '('
+
+            } else if (isOperator(token)) {
+                // right-associative for '^', left-associative for others
+                while (!stack.isEmpty() && stack.peek() != '(' &&
+                        (token != '^'
+                                ? precedence(stack.peek()) >= precedence(token)
+                                : precedence(stack.peek()) >  precedence(token))) {
+                    output.append(stack.pop());
+                }
+                stack.push(token);
+            }
+        }
+
+        // drain remaining operators
+        while (!stack.isEmpty()) {
+            output.append(stack.pop());
+        }
+
+        return output.toString();
+    }
+
+    // ---------------------------------------------------------------
+    // 2. Infix  →  Prefix    (Reverse & adapt Shunting-Yard)
+    // ---------------------------------------------------------------
+    public static String toPrefix(String infix) {
+        // Step 1: reverse the expression and swap parentheses
+        String reversed = reverse(infix);
+
+        // Step 2: get postfix of the reversed string
+        String postfixOfReversed = toPostfix(reversed);
+
+        // Step 3: reverse the postfix result → prefix
+        return new StringBuilder(postfixOfReversed).reverse().toString();
+    }
+
+    /** Reverses a string and swaps '(' ↔ ')' */
+    private static String reverse(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = s.length() - 1; i >= 0; i--) {
+            char c = s.charAt(i);
+            if      (c == '(') sb.append(')');
+            else if (c == ')') sb.append('(');
+            else               sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    // ---------------------------------------------------------------
+    // Main – demo
+    // ---------------------------------------------------------------
+    public static void main(String[] args) {
+        String[] expressions = {
+            "A+B",
+            "A+B*C",
+            "(A+B)*C",
+            "A+B*C-D/E",
+            "A*(B+C)-D^E^F",
+            "(A+B)*(C-D)"
+        };
+
+        System.out.println("╔══════════════════════════════════════════════════════════════╗");
+        System.out.println("║         Infix  →  Postfix  &  Prefix  Converter             ║");
+        System.out.println("╚══════════════════════════════════════════════════════════════╝");
+        System.out.printf("%-25s %-20s %-20s%n", "Infix", "Postfix", "Prefix");
+        System.out.println("─".repeat(65));
+
+        for (String expr : expressions) {
+            String postfix = toPostfix(expr);
+            String prefix  = toPrefix(expr);
+            System.out.printf("%-25s %-20s %-20s%n", expr, postfix, prefix);
+        }
+
+        System.out.println("─".repeat(65));
+
+        // Interactive mode (optional, uncomment to use)
+        /*
+        java.util.Scanner sc = new java.util.Scanner(System.in);
+        System.out.print("\nEnter an infix expression: ");
+        String input = sc.nextLine().trim();
+        System.out.println("Postfix : " + toPostfix(input));
+        System.out.println("Prefix  : " + toPrefix(input));
+        sc.close();
+        */
+    }
+}
