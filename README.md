@@ -1,2 +1,2 @@
 # Infix-into-Postfix-and-Prefix-converting-program
-This is a java ptogram that converts infix into Postfix and Prefix
+This is a java program that converts infix into Postfix and Prefix
